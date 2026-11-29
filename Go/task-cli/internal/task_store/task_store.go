@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"strconv"
 	"time"
@@ -22,6 +23,12 @@ const (
 	TaskInProgress TaskStatus = "in_progress"
 )
 
+var printMap = map[string]string{
+	string(TaskDone): "Done",
+	string(TaskPending): "Not Done",
+	string(TaskInProgress): "In Progress",
+}
+
 type TaskInfo struct {
 	Description   string `json:"task"`
 	Status string `json:"status"`
@@ -32,11 +39,6 @@ type Task struct {
 	TaskInfo
 	CreatedAt string `json:"created_at"`
 	UpdatedAt string `json:"updated_at"`
-}
-
-type FilteredTask struct {
-	Task
-	Index int
 }
 
 type TaskList []Task
@@ -70,19 +72,43 @@ func (t TaskStore) Add(description string) (int, error) {
 	}
 	after := append(before, newtask)
 
-	toJson, err := json.Marshal(after)
+	_, err = t.replaceTaskFile(after)
 
 	if err != nil {
-		return BAD_ID, err;
+		return BAD_ID, err
 	}
-	
-	os.WriteFile(t.Path(), toJson, 0644)
 
 	return id, nil;
 }
 
-func (t TaskStore) Delete(id uuid.UUID) {
+func (t TaskStore) Delete(id int) {
+	old, err := loadTasks(t.Path())
+	if err != nil {
+		log.Fatal("Failed to fetch tasks")
+	}
+	if len(old) < 1 {
+		fmt.Println("No tasks found")
+		return;
+	}
+	new := TaskList{}
+	for _, task := range(old) {
+		if task.Id != id {
+			new = append(new, task)
+		}
+	}
 
+	if len(old) == len(new) {
+		fmt.Println("Task ID not found")
+		return
+	}
+
+	_, err = t.replaceTaskFile(new)
+
+	if err != nil {
+		log.Fatal("Failed to delete task")
+	}else{
+		fmt.Printf("Deleted task %d\n", id)
+	}
 }
 
 func (t TaskStore) SetStatus(id uuid.UUID, s TaskStatus) {
@@ -93,7 +119,7 @@ func (t TaskStore) Update(id uuid.UUID, d string) {
 
 }
 
-func (t TaskStore) Done() ([]FilteredTask, error){
+func (t TaskStore) Done() (TaskList, error){
 	tasks, err := loadTasks(t.Path())
 	if err != nil {
 		return nil, err
@@ -101,7 +127,7 @@ func (t TaskStore) Done() ([]FilteredTask, error){
 	return tasks.filter(TaskDone)
 }
 
-func (t TaskStore) Pending() ([]FilteredTask, error){
+func (t TaskStore) Pending() (TaskList, error){
 	tasks, err := loadTasks(t.Path())
 	if err != nil {
 		return nil, err
@@ -109,7 +135,7 @@ func (t TaskStore) Pending() ([]FilteredTask, error){
 	return tasks.filter(TaskPending)
 }
 
-func (t TaskStore) InProgress() ([]FilteredTask, error){
+func (t TaskStore) InProgress() (TaskList, error){
 	tasks, err := loadTasks(t.Path())
 	if err != nil {
 		return nil, err
@@ -139,22 +165,34 @@ func loadTasks(path string) (TaskList, error) {
 	return TaskList(tasks), nil
 }
 
-func (list TaskList) filter(s TaskStatus) ([]FilteredTask, error) {
-	filtered := []FilteredTask{}
+func (list TaskList) filter(s TaskStatus) (TaskList, error) {
+	filtered := TaskList{}
 	
-	for i, t := range(list) {
+	for _, t := range(list) {
 		if TaskStatus(t.Status) == s {
-			filtered = append(filtered, FilteredTask{t, i})
+			filtered = append(filtered, t)
 		}
 	}
 	return filtered, nil;
 }
 
-func PrintTaskList(list TaskList) {
+func PrintTaskList(list TaskList, err error) {
+	if err != nil {
+		log.Fatal("Failed to fetch task list")
+	}
+	if len(list) < 1 {
+		return
+	}
+	
+	fmt.Print("~Tasks~\n\n")
 
-}
-
-func PrintFilteredTaskList(list FilteredTask) {
+	for i, t := range(list) {
+		fmt.Printf("%v. %v\n", t.Id, t.Description)
+		fmt.Printf("Status: %v | Created: %v | Updated: %v", printMap[t.Status], t.CreatedAt, t.UpdatedAt)
+		if i < len(list) - 1{
+			fmt.Print("\n--------------------------------------------------------------------------------\n")
+		}
+	}
 
 }
 
@@ -162,12 +200,9 @@ func (t TaskStore) autoIncrement() (int, error) {
 	filePath := t.Dir + "/" + AUTOINC_LOG;
 	f, err := os.ReadFile(filePath)
 	var newId int;
-	fmt.Println("Checkpoint 1")
 	if err != nil {
-		fmt.Println("Checkpoint 2")
 		if errors.Is(err, os.ErrNotExist) {
 			tasks, err := loadTasks(t.Path())
-			fmt.Println("Checkpoint 3")
 			if err == nil {
 				maxId := BAD_ID;
 				for _, t := range(tasks){
@@ -175,7 +210,6 @@ func (t TaskStore) autoIncrement() (int, error) {
 				}
 				newId = maxId + 1;
 			}else{
-				fmt.Println("Checkpoint 4")
 				if errors.Is(err, os.ErrNotExist){
 					newId = 1;
 				}else{
@@ -183,14 +217,11 @@ func (t TaskStore) autoIncrement() (int, error) {
 				}
 			}
 		}else{
-			fmt.Println("Checkpoint 5")
 			return BAD_ID, errors.New("Failed to read " + AUTOINC_LOG)
 		}
 	}else{
-		fmt.Println("Checkpoint 6")
 		newId, err = strconv.Atoi(string(f))
 		if err != nil {
-			fmt.Println("Checkpoint 7")
 			return BAD_ID, errors.New("Failed to read Auto Increment value as integer")
 		}
 		newId += 1
@@ -199,10 +230,20 @@ func (t TaskStore) autoIncrement() (int, error) {
 	writedata := []byte(strconv.Itoa(newId));
 
 	err = os.WriteFile(filePath, writedata, 0644)
-	fmt.Println("Checkpoint 8")
 	if err != nil {
 		return BAD_ID, errors.New("Failed to update " + AUTOINC_LOG)
 	}
-	fmt.Println("Checkpoint 9")
 	return newId, nil;
+}
+
+func (t TaskStore) replaceTaskFile(body TaskList) (any, error){
+	toJson, err := json.Marshal(body)
+
+	if err != nil {
+		return nil, err;
+	}
+	
+	os.WriteFile(t.Path(), toJson, 0644)
+
+	return nil, nil;
 }

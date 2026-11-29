@@ -17,27 +17,27 @@ var listCmd = &cobra.Command{
   task-tracker list --status pending
   task-tracker list -f ./work.json --json`,
 	Run: func(cmd *cobra.Command, args []string) {
-		var store ts.TaskStore = ts.TaskStore{".", "tasks.json"}
+		var store ts.TaskStore = ts.TaskStore{Dir: ".", FileName: "tasks.json"}
 		
 		if len(args) > 0 {
 			switch args[0] {
 			case "done":
-				store.Done()
+				ts.PrintTaskList(store.Done())
 				break
 			case "todo":
-				store.Pending()
+				ts.PrintTaskList(store.Pending())
 				break
 			case "in-progress":
-				store.InProgress()
+				ts.PrintTaskList(store.InProgress())
 				break
 			case "":
-				store.All()
+				ts.PrintTaskList(store.All())
 				break
 			default:
 				log.Fatalf("Error: Unknown argument \"%v\"", args[0])
 			}
 		}else{
-			store.All();
+			ts.PrintTaskList(store.All())
 		}
 
 	},
