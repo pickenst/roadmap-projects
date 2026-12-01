@@ -8,7 +8,6 @@ import (
 	"os"
 	"strconv"
 	"time"
-	"uuid"
 )
 
 const AUTOINC_LOG = "auto_increment.log"
@@ -111,12 +110,37 @@ func (t TaskStore) Delete(id int) {
 	}
 }
 
-func (t TaskStore) SetStatus(id uuid.UUID, s TaskStatus) {
+func (t TaskStore) SetStatus(id int, s TaskStatus) {
+	old, err := loadTasks(t.Path())
+	if err != nil {
+		log.Fatal("Failed to fetch tasks")
+	}
+	if len(old) < 1 {
+		fmt.Println("No tasks found")
+		return;
+	}
 
-}
+	new := TaskList{}
 
-func (t TaskStore) Update(id uuid.UUID, d string) {
+	for _, task := range(old) {
+		if task.Id == id {
+			task.Status = string(s)
+		}
+		new = append(new, task)
+	}
 
+	if len(old) == len(new) {
+		fmt.Println("Task ID not found")
+		return
+	}
+
+	_, err = t.replaceTaskFile(new)
+
+	if err != nil {
+		log.Fatalf("Failed to replace task file")
+	}
+
+	fmt.Printf("Set task %d to %v", id, printMap[string(s)])
 }
 
 func (t TaskStore) Done() (TaskList, error){
