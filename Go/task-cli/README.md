@@ -1,4 +1,4 @@
-Task Tracker cli
+Task Tracker CLI Instructions
 
 *Raw.exe:*
 
@@ -9,5 +9,6 @@ You may download the .exe file for this project [here](https://drive.google.com/
 1. Clone the directory containing the project files.
 2. cd into the project directory and run go ```go build .```
 
-*Note:* I entirely ignored the no external package rule because I wanted to use this project as a way to learn the cobra cli package.
+This project was built for https://roadmap.sh/projects/task-tracker
 
+*Note:* I entirely ignored the no external package rule because I wanted to use this project as a way to learn the cobra cli package.
