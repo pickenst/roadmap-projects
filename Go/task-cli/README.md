@@ -2,7 +2,7 @@ Task Tracker cli
 
 *Raw.exe:*
 
-You may download the .exe file for this project here[https://drive.google.com/file/d/1SJjap7FKm_n4IFQTdpmM82hQ5mYu_3tR/view?usp=sharing]. 
+You may download the .exe file for this project [here](https://drive.google.com/file/d/1SJjap7FKm_n4IFQTdpmM82hQ5mYu_3tR/view?usp=sharing). 
 
 *From the codebase: Ensure you have go installed on your machine to compile the app*
 
