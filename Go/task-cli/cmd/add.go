@@ -13,21 +13,17 @@ import (
 
 // addCmd represents the add command
 var addCmd = &cobra.Command{
-	Use:   "add",
-	Short: "A brief description of your command",
-	Long: `A longer description that spans multiple lines and likely contains examples
-and usage of using your command. For example:
-
-Cobra is a CLI library for Go that empowers applications.
-This application is a tool to generate the needed files
-to quickly create a Cobra application.`,
+	Use:     "add <description>",
+	Short:   "Add a new task",
+	Long:    `Add a new task with the provided description and store it in tasks.json.`,
+	Example: "  task-tracker add \"Buy groceries\"",
 	Run: func(cmd *cobra.Command, args []string) {
 		var store ts.TaskStore = ts.TaskStore{".", "tasks.json"}
 		if len(args) > 1 {
 			fmt.Println("Be sure to surround add arguments with spaces in parentheses (\"\")")
-		}else if len(args) < 1{
+		} else if len(args) < 1 {
 			fmt.Println("No arguments given")
-		}else{
+		} else {
 			id, err := store.Add(args[0])
 			if err != nil {
 				log.Fatal(err)

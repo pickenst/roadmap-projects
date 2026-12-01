@@ -1,0 +1,9 @@
+tasks.json
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+.env
+task-cli.exe
+*.log

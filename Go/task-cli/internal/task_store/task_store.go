@@ -110,6 +110,8 @@ func (t TaskStore) Delete(id int) {
 	}
 }
 
+
+
 func (t TaskStore) SetStatus(id int, s TaskStatus) {
 	old, err := loadTasks(t.Path())
 	if err != nil {
@@ -121,17 +123,19 @@ func (t TaskStore) SetStatus(id int, s TaskStatus) {
 	}
 
 	new := TaskList{}
+	found := false
 
 	for _, task := range(old) {
 		if task.Id == id {
 			task.Status = string(s)
+			found = true
 		}
 		new = append(new, task)
 	}
 
-	if len(old) == len(new) {
+	if !found {
 		fmt.Println("Task ID not found")
-		return
+		return;
 	}
 
 	_, err = t.replaceTaskFile(new)
@@ -143,7 +147,7 @@ func (t TaskStore) SetStatus(id int, s TaskStatus) {
 	fmt.Printf("Set task %d to %v", id, printMap[string(s)])
 }
 
-func (t TaskStore) Done() (TaskList, error){
+func (t TaskStore) GetDone() (TaskList, error){
 	tasks, err := loadTasks(t.Path())
 	if err != nil {
 		return nil, err
@@ -151,7 +155,7 @@ func (t TaskStore) Done() (TaskList, error){
 	return tasks.filter(TaskDone)
 }
 
-func (t TaskStore) Pending() (TaskList, error){
+func (t TaskStore) GetPending() (TaskList, error){
 	tasks, err := loadTasks(t.Path())
 	if err != nil {
 		return nil, err
@@ -159,7 +163,7 @@ func (t TaskStore) Pending() (TaskList, error){
 	return tasks.filter(TaskPending)
 }
 
-func (t TaskStore) InProgress() (TaskList, error){
+func (t TaskStore) GetInProgress() (TaskList, error){
 	tasks, err := loadTasks(t.Path())
 	if err != nil {
 		return nil, err
@@ -167,7 +171,7 @@ func (t TaskStore) InProgress() (TaskList, error){
 	return tasks.filter(TaskInProgress)
 }
 
-func (t TaskStore) All() (TaskList, error) {
+func (t TaskStore) GetAll() (TaskList, error) {
 	return loadTasks(t.Path())
 }
 

@@ -1,6 +1,5 @@
 /*
 Copyright © 2026 NAME HERE <EMAIL ADDRESS>
-
 */
 package cmd
 
@@ -10,17 +9,14 @@ import (
 	"github.com/spf13/cobra"
 )
 
-
-
 // rootCmd represents the base command when called without any subcommands
 var rootCmd = &cobra.Command{
 	Use:   "task-tracker",
-	Short: ".json file based task-tracker",
-	Long: 
-	`task-tracker stores items in a tasks.json file.
-	`,
-	
+	Short: "A JSON file based task tracker",
+	Long: `Task Tracker stores tasks in a JSON file and provides commands for adding,
+deleting, listing, and updating tasks.`,
 }
+
 func Execute() {
 	err := rootCmd.Execute()
 	if err != nil {
@@ -39,5 +35,3 @@ func init() {
 	// when this action is called directly.
 	rootCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
 }
-
-
